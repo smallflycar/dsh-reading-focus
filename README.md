@@ -88,6 +88,8 @@ dsh plugin --profile desktop add "dsh-reading-focus@$(npm view dsh-reading-focus
 
 ## 更新记录
 
+**0.8.7** —— 修掉一个第三方插件引起的兼容问题：别的插件把已关闭的弹窗（`role="dialog"` + `aria-modal="true"`）留在页面里时，本插件误判为「宿主模态框已打开」，阅读尺、多行聚焦、段落聚焦、色块分段与悬浮窗会一起失效，只有渐变阅读正常。现在只把真正画在屏幕上的弹窗算作打开（排除 `display:none`、`visibility:hidden`、`opacity:0` 和移出视口的元素），关闭后自动恢复。另外删掉了没有文档、也基本触发不到的 Esc 快捷键：开关只有设置页一处，悬浮窗用右上角 × 关闭。
+
 **0.8.6** —— 适配 DSH 0.2.3-alpha.1 起的类名变化。那一版把 `dsh-client-ui-primitives` 改为随前端 bundle 构建，Markdown 根从 `_markdown_哈希_序号` 变成 `哈希_markdown`，旧选择器因此一个正文块都找不到。现在两种顺序、任意哈希都认；同时区分正文容器与工具行、命令行那类同样以 `_body` 结尾的容器。
 
 **0.8.5** —— 不再写死正文容器的哈希；行高覆盖规则改挂在插件自己写的 `data-reading-focus-body` 标记上，清除覆盖时一并移除。
