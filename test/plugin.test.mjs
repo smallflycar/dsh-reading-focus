@@ -198,6 +198,15 @@ test('settings expose strength, palette and segment controls',()=>{
   assert.ok(source.includes('segmentStyle'));
 });
 
+// The install line names one exact version. Forgetting the bump would send every new reader to the
+// previous release, so the test fails instead of the README going quietly stale.
+test('README install line matches the package version',async()=>{
+  const spec=`dsh-reading-focus@${pkg.version}`;
+  for(const file of ['README.md','README.en.md']){
+    assert.ok((await readFile(file,'utf8')).includes(spec),`${file} must name ${spec}`);
+  }
+});
+
 // The settings switch is the only way in and out. Any keyboard binding added later has to be
 // documented and tested first, so a stray listener must fail here.
 test('no keyboard listeners are bound',()=>{

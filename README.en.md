@@ -50,25 +50,17 @@ Reading rulers, line focus and colour bands have existed in browsers for a long 
 
 ## Install
 
-**DSH Desktop**: open **Settings → Plugins → Add plugin**, enter `dsh-reading-focus`, install, then refresh the page.
+Open **Settings → Plugins → Add plugin** and paste this line:
 
-**Command line**:
-
-```bash
-dsh plugin --profile <profile> add dsh-reading-focus
+```text
+dsh-reading-focus@0.8.7
 ```
 
-To install whatever npm currently publishes as latest — and skip the 24-hour cooldown described below — use this (needs `npm` on the machine):
+Then refresh the page. Naming the exact version skips npm's release cooldown, so a fresh release installs immediately; the number is updated with every release and the latest one is on the [release page](https://github.com/smallflycar/dsh-reading-focus/releases/latest).
 
-```bash
-dsh plugin --profile desktop add "dsh-reading-focus@$(npm view dsh-reading-focus version)"
-```
+Requires DSH 0.2.x. Offline, download the tarball from a release and paste its path into the same field.
 
-The line contains no version number: `$(npm view …)` looks it up when you run it and installs that exact version. Copy it as is; it never needs editing.
-
-Requires DSH 0.2.x. You can also install the tarball from the [latest release](https://github.com/smallflycar/dsh-reading-focus/releases/latest).
-
-> A freshly published version is held back by pnpm's release cooldown (`minimumReleaseAge`, 24 hours by default): the usual "update" resolves a range and may still install the previous version. To get the new version immediately, name it — pick **Update to x.y.z** in the plugin's version list, or run `dsh plugin --profile desktop add dsh-reading-focus@x.y.z`. pnpm then records that version in `minimumReleaseAgeExclude` and skips the cooldown for it.
+> The plain "update" action in the plugin list resolves a version range and is held back by npm's release cooldown (`minimumReleaseAge`, 24 hours by default), so it may still install the previous version. To get a new version immediately, pick **Update to x.y.z** in the plugin's version list; pnpm records that version in `minimumReleaseAgeExclude` and skips the cooldown for it.
 
 ## Compatibility
 
