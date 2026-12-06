@@ -197,3 +197,12 @@ test('settings expose strength, palette and segment controls',()=>{
   assert.ok(source.includes('gradientStrength'));
   assert.ok(source.includes('segmentStyle'));
 });
+
+// The settings switch is the only way in and out. Any keyboard binding added later has to be
+// documented and tested first, so a stray listener must fail here.
+test('no keyboard listeners are bound',()=>{
+  for(const [name,text] of [['src/engine.js',source],['lib/client.js',client]]){
+    assert.equal(/addEventListener\(\s*['"]key/.test(text),false,`${name} binds a key listener`);
+    assert.equal(/\.onkey(down|up|press)\s*=/.test(text),false,`${name} assigns an onkey handler`);
+  }
+});

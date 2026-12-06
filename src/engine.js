@@ -1240,7 +1240,6 @@ function startReadingFocus() {
   function onVisibility(){if(document.hidden)onWidthBlur();}
   function widthListeners(add){const method=add?'addEventListener':'removeEventListener';document[method]('pointerdown',onWidthDown,true);for(const name of ['pointerup','pointercancel','lostpointercapture'])document[method](name,onWidthEnd,true);window[method]('blur',onWidthBlur);document[method]('visibilitychange',onVisibility);}
   function setEnabled(enabled){const changed=state.enabled!==enabled;state.enabled=enabled;if(enabled){widthListeners(true);startObservers();adoptHostTypography();gradient.scan();queue();}else{gradient.clear();clearDim();widthListeners(false);clearPointer();stopObservers();if(frame)cancelAnimationFrame(frame);frame=0;layer.classList.remove('pointer-layer');patchShapes([]);hovering=false;needsHit=false;hasPointer=false;panelHover=false;}if(changed)save();sync();}
-  function onKey(e){const path=e.composedPath(),inPanel=path.includes(host),editing=path.some(n=>n?.matches?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])')||n?.isContentEditable);if(e.defaultPrevented||modalOpen())return;if(e.key==='Escape'&&inPanel&&panel){e.preventDefault();e.stopPropagation();closeWindow();return;}if(e.key==='Escape'&&state.enabled&&!editing&&hovering){setEnabled(false);return;}}
   // Scrolling must repaint from the pointer position the user already has, synchronously in the
   // scroll handler: re-running elementFromPoint mid-scroll samples a stale hit target and makes
   // the overlay follow the text one frame late (text slides out, then the mask snaps back).
@@ -1256,9 +1255,9 @@ function startReadingFocus() {
   }
   const onLayout=()=>{queue(true);queuePanel();};const onResize=()=>{if(state.mode==='gradient')gradient.invalidate();onLayout();};
   // Adopt a saved font on load, but never write one that was never customised.
-  if(Object.keys(state.font).length)rfApplyTypography(state.font,{roots});document.addEventListener('pointermove',onMove,{passive:true});document.addEventListener('keydown',onKey);window.addEventListener('scroll',onScroll,true);window.addEventListener('resize',onResize);
+  if(Object.keys(state.font).length)rfApplyTypography(state.font,{roots});document.addEventListener('pointermove',onMove,{passive:true});window.addEventListener('scroll',onScroll,true);window.addEventListener('resize',onResize);
   // The on/off choice is a preference like any other: restoring it means the user does not have to
   // re-enable the effect after every restart.
   if(state.enabled)setEnabled(true);else sync();
-  return {mountControls,openWindow,dispose(){disposed=true;gradient.dispose();clearDim();widthListeners(false);clearPointer();stopObservers();closeWindow();rfClearTypography();subscribers.clear();if(frame)cancelAnimationFrame(frame);document.removeEventListener('pointermove',onMove);document.removeEventListener('keydown',onKey);window.removeEventListener('scroll',onScroll,true);window.removeEventListener('resize',onResize);host.remove();}};
+  return {mountControls,openWindow,dispose(){disposed=true;gradient.dispose();clearDim();widthListeners(false);clearPointer();stopObservers();closeWindow();rfClearTypography();subscribers.clear();if(frame)cancelAnimationFrame(frame);document.removeEventListener('pointermove',onMove);window.removeEventListener('scroll',onScroll,true);window.removeEventListener('resize',onResize);host.remove();}};
 }
