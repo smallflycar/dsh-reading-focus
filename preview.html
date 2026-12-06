@@ -713,7 +713,29 @@ function startReadingFocus() {
     save();sync();
   }
   function sync() { for (const fn of [...subscribers]) fn(); }
-  function modalOpen() { return !!document.querySelector('dialog[open], [aria-modal="true"]'); }
+  // A host dialog owns the foreground only while it is actually painted. Third-party plugins share
+  // this document and may keep a closed dialog mounted: beautiCode leaves role="dialog"
+  // aria-modal="true" inside a hidden host, so an attribute-only test paused every overlay mode for
+  // as long as it was installed. Mounted is not on screen, so the answer has to come from layout.
+  const RF_MODAL='dialog[open], [aria-modal="true"]';
+  // Recomputed on every call on purpose: CSS transitions, :popover-open and stylesheet-driven display
+  // changes flip visibility without a MutationObserver record, so a cached answer can stay wrong for
+  // the rest of the session. The query costs little next to the geometry the same frame already reads.
+  const rfModalPainted=el=>{
+    if(!el.isConnected)return false;
+    if(typeof el.checkVisibility==='function'&&!el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true,opacityProperty:true,visibilityProperty:true}))return false;
+    for(const r of el.getClientRects())if(r.width>0&&r.height>0&&r.bottom>0&&r.right>0&&r.top<innerHeight&&r.left<innerWidth)return true;
+    return false;
+  };
+  function modalOpen() {
+    for(const el of document.querySelectorAll(RF_MODAL))if(rfModalPainted(el))return true;
+    return false;
+  }
+  // Focus restoration leaves the floating window behind a dialog only while that dialog is painted.
+  const rfInPaintedDialog=el=>{
+    for(let node=el;node;node=node.parentElement)if(node.matches?.(RF_MODAL)&&rfModalPainted(node))return true;
+    return false;
+  };
   function mountControls(container, floating=false, onOpenWindow=openWindow) {
     container.innerHTML = `<style>${RF_CSS}</style><div class="rf-control-root ${floating?'floating':''}">
       <div class="heading"><div><h2>阅读辅助</h2><p>选择适合自己的阅读方式，不改变正文。<small class="rf-version">v${RF_VERSION}</small></p></div><label class="switch"><input type="checkbox" aria-label="开启阅读辅助"><span></span></label></div>
@@ -1010,7 +1032,7 @@ function startReadingFocus() {
     const hadFocus=!!shadow.activeElement&&panel.contains(shadow.activeElement), title=panel.querySelector('.top');
     if(drag){const id=drag.id;drag=null;if(title.hasPointerCapture(id))title.releasePointerCapture(id);}
     panelObserver?.disconnect();panelObserver=null;if(panelFrame)cancelAnimationFrame(panelFrame);panelFrame=0;panelControls?.();panel.remove();panel=null;panelHover=false;
-    if(hadFocus&&returnFocus?.isConnected&&!returnFocus.closest('dialog[open], [aria-modal="true"]'))returnFocus.focus({preventScroll:true});
+    if(hadFocus&&returnFocus?.isConnected&&!rfInPaintedDialog(returnFocus))returnFocus.focus({preventScroll:true});
     returnFocus=null;
   }
   function openWindow() {
@@ -1024,7 +1046,7 @@ function startReadingFocus() {
     const end=e=>{if(!drag||e.pointerId!==drag.id)return;const id=drag.id,r=panel.getBoundingClientRect();state.position={x:r.left,y:r.top};drag=null;save();if(title.hasPointerCapture(id))title.releasePointerCapture(id);};
     title.addEventListener('pointerup',end);title.addEventListener('pointercancel',end);title.addEventListener('lostpointercapture',end);
     panelObserver=new MutationObserver(records=>{if(records.some(r=>r.target!==host&&!host.contains(r.target)))queuePanel();});
-    panelObserver.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open','aria-modal','role']});queuePanel();
+    panelObserver.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open','aria-modal','role','hidden','class','style']});queuePanel();
   }
   function addRoots(node) { if(node.nodeType!==1||node===host||host.contains(node))return;if(matchesRoot(node))roots.add(node);queryRoots(node).forEach(el=>roots.add(el)); }
   function invalidate() { for(const r of roots)blockCache.delete(r); }
@@ -1032,6 +1054,7 @@ function startReadingFocus() {
   const resizeObserver=new ResizeObserver(entries=>{let changed=false;for(const entry of entries){if(!roots.has(entry.target))continue;const width=entry.contentRect.width;if(gradientSizes.get(entry.target)!==width){gradientSizes.set(entry.target,width);changed=true;}}if(changed)gradient.invalidate();queue(true);});
   function watchRoots(){resizeObserver.disconnect();for(const root of roots)if(root.isConnected)resizeObserver.observe(root);for(const el of document.querySelectorAll('[data-composer-seat], [data-composer-card], [data-composer-dock], [data-composer-seat] [data-testid="todo-panel"]'))resizeObserver.observe(el);}
   const observer=new MutationObserver(records=>{
+
     let changed=false, structure=false;
     for(const rec of records){if(rec.type==='childList'&&[...rec.addedNodes,...rec.removedNodes].length&&[...rec.addedNodes,...rec.removedNodes].every(n=>n.nodeType===1&&n.matches('[data-reading-focus-gradient]')))continue;const target=rec.target.nodeType===1?rec.target:rec.target.parentElement;if(target===host||host.contains(target)||target?.closest?.('.rf-control-root, [data-reading-focus-gradient]'))continue;
       if(state.enabled&&state.mode==='gradient'){const root=closestRoot(target);if(root){const block=blocks(root).find(b=>b===target||b.contains(target));if(block)gradient.invalidate(block);else if(rec.type!=='childList')for(const item of blocks(root))gradient.invalidate(item);}else if(rec.type==='attributes'&&['class','style','data-ds-dark-theme'].includes(rec.attributeName))gradient.invalidate();}

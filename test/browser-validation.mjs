@@ -186,6 +186,41 @@ try{
       return shapes().length>0})()`);
   }
 
+  // Third-party plugins share this document and may keep a closed dialog mounted (beautiCode keeps
+  // role="dialog" aria-modal="true" under a hidden host). Only a dialog that is actually painted may
+  // pause the overlay, and the floating window has to hide and come back with it.
+  await run('only painted dialogs pause the overlay',`(async()=>{
+    const until=async(fn,ms=3000)=>{const t0=Date.now();for(;;){if(fn())return true;if(Date.now()-t0>ms)return false;await new Promise(r=>requestAnimationFrame(r));}};
+    await mode('bands');
+    const v=document.querySelector('#viewport');v.scrollTop=0;await pause();
+    const p=document.querySelector('#p1');p.scrollIntoView({block:'center'});await pause();
+    const r=p.getBoundingClientRect();
+    const probe=document.elementFromPoint(r.left+60,r.top+8)||document.body;
+    probe.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,composed:true,clientX:r.left+60,clientY:r.top+8}));
+    if(!await until(()=>shapes().length>0))return {noBase:true};
+    const base=shapes().length;
+    const box=document.createElement('div');
+    box.innerHTML='<div class="bcg-panel" role="dialog" aria-modal="true" aria-labelledby="bcg-title" style="position:fixed;top:0;left:0;width:240px;height:120px;background:#fff;z-index:9999"></div>';
+    document.body.append(box);
+    const panel=()=>ui.querySelector('.panel');
+    const out={};
+    box.hidden=true;await pause();
+    out.hiddenKeeps=shapes().length>0;
+    box.hidden=false;box.style.visibility='hidden';await pause();
+    out.invisibleKeeps=shapes().length>0;
+    box.style.visibility='';box.style.opacity='0';await pause();
+    out.transparentKeeps=shapes().length>0;
+    box.style.opacity='1';
+    out.visiblePauses=await until(()=>layer.children.length===0);
+    readingFocus.openWindow();await pause();
+    out.panelHidden=await until(()=>{const el=panel();return !!el&&el.hidden===true;});
+    box.remove();
+    out.overlayBack=await until(()=>shapes().length>=1);
+    out.panelBack=await until(()=>{const el=panel();return !!el&&el.hidden===false;});
+    const close=ui.querySelector('.panel .close');if(close)close.click();
+    await pause();
+    return out.hiddenKeeps&&out.invisibleKeeps&&out.transparentKeeps&&out.visiblePauses&&out.panelHidden&&out.overlayBack&&out.panelBack?true:{...out,base};
+  })()`);
   // The two reported defects, asserted directly.
   await run('gradient colours body text only',`(async()=>{
     await mode('gradient');
